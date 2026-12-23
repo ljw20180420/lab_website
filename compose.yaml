@@ -1,0 +1,82 @@
+services:
+  # rabbitmq:
+  #   restart: always
+  #   image: rabbitmq:latest
+  
+  # redis:
+  #   restart: always
+  #   image: redis:latest
+
+  # rearr_celery_beat:
+  #   depends_on:
+  #     - rabbitmq
+  #     - redis
+  #   restart: always
+  #   image: mher/flower:latest
+  #   user: root
+  #   volumes:
+  #     - "./rearr/src:/data/rearr"
+  #     - "./tmp:/data/rearr/tmp"
+  #   command: celery -A rearr.tasks -b amqp://rabbitmq:5672 --result-backend redis://redis:6379/0 beat
+
+  # rearr_celery_worker:
+  #   depends_on:
+  #     - rabbitmq
+  #     - redis
+  #   restart: always
+  #   container_name: celery_worker
+  #   image: ghcr.io/ljw20180420/rearr:latest
+  #   build:
+  #     context: ..
+  #     dockerfile: docker-images/rearr.df
+  #   volumes:
+  #     - "./docker_mounts/flask_app:/flask_app"
+  #   command: celery -A flask_app.tasks -b amqp://rabbitmq:5672 --result-backend redis://redis:6379/0 worker
+
+  # rearr_flask_app:
+  #   depends_on:
+  #     - rabbitmq
+  #     - redis
+  #     - rearr_celery_worker
+  #   restart: always
+  #   container_name: flask_app
+  #   image: ghcr.io/ljw20180420/flask_app:latest
+  #   build:
+  #     context: ..
+  #     dockerfile: docker-images/flask_app.df
+  #   volumes:
+  #     - "./docker_mounts/flask_app:/flask_app"
+  #   command: python -m flask_app -b amqp://rabbitmq:5672 --result-backend redis://redis:6379/0
+
+  # rearr_celery_flower:
+  #   depends_on:
+  #     - rabbitmq
+  #     - redis
+  #     - rearr_celery_worker
+  #   restart: always
+  #   container_name: celery_flower
+  #   image: mher/flower:latest
+  #   volumes:
+  #     - "./docker_mounts/flask_app:/data/flask_app"
+  #   command: celery -A flask_app.tasks -b amqp://rabbitmq:5672 --result-backend redis://redis:6379/0 flower --url_prefix=/flower
+
+  nginx:
+    depends_on:
+      # - flask
+      # - flower
+      - shiny
+    restart: always
+    image: nginx:latest
+    ports:
+      - "80:80"
+    volumes:
+      - "./nginx:/etc/nginx/conf.d"
+      - "./jekyll/_site:/usr/share/nginx/html"
+    # command: [nginx-debug, '-g', 'daemon off;']
+
+  shiny:
+    restart: always
+    image: ghcr.io/rocker-org/shiny-verse:latest
+    volumes:
+      - "./shiny-server/apps:/srv/shiny-server"
+      - "./shiny-server/log:/var/log/shiny-server"
