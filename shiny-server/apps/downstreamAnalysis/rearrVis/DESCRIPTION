@@ -1,0 +1,21 @@
+Package: rearrVis
+Title: Visualize rearr output.
+Version: 0.0.0.9000
+Authors@R: 
+    person("Jingwei", "Li", , "ljw2017@sjtu.edu.cn", role = c("aut", "cre"))
+Description: Apply downstream analysis of rearr. Browser the alignment result. Do simple descriptive statistics. Visualize the results.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Imports: 
+    dplyr,
+    ggplot2,
+    htmltools,
+    RColorBrewer,
+    readr,
+    scales,
+    stringr,
+    tibble,
+    tidyr,
+    tidyselect
