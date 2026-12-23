@@ -1,0 +1,8 @@
+- name: Home
+  link: /
+- name: Rearr
+  link: /rearr
+- name: Flower
+  link: /flower
+- name: Shiny
+  link: /shiny
