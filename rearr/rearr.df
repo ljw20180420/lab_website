@@ -1,0 +1,19 @@
+FROM python:3
+LABEL maintainer="ljw2017@sjtu.edu.cn"
+LABEL org.opencontainers.image.source=https://github.com/ljw20180420/rearr
+LABEL org.opencontainers.image.description="container runs rearr worker"
+LABEL org.opencontainers.image.licenses=MIT
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        build-essential \
+        cmake \
+        gawk \
+        samtools \
+        bowtie2 && \
+    apt-get clean
+RUN pip install -U pip && \
+    pip install \
+        celery[redis] \
+        rearr && \
+    pip cache purge
+WORKDIR /apps
