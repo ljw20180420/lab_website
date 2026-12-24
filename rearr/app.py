@@ -14,6 +14,8 @@ from flask import (
     send_from_directory,
     session,
 )
+from werkzeug.exceptions import NotFound
+from werkzeug.middleware.dispatcher import DispatcherMiddleware
 
 from . import tasks
 
@@ -26,16 +28,18 @@ tasks.app.conf.update(
 )
 
 app = Flask(
-    import_name="flask",
+    import_name="rearr",
     static_folder="vue/dist/assets",
     template_folder="vue/dist",
 )
-
 
 app.config.update(
     MAX_CONTENT_LENGTH=10 * 1024 * 1024 * 1024,
     SECRET_KEY=b"913d1c26d46f82f119662371bc71efa4de6902a8ee2a378a6f342b8eb39b2d52",
 )
+
+if os.environ.get("FLASK_USE_PREFIX"):
+    app.wsgi_app = DispatcherMiddleware(NotFound(), {"/rearr": app.wsgi_app})
 
 
 @app.route("/favicon.ico")

@@ -52,10 +52,13 @@ A dedicated web server is at [qiangwulab](https://qiangwulab.sjtu.edu.cn).
 
 # TODO
 
-- check that all apps use their own subdir in tmp
-- 把json-schema加入vueflow
-- 修改workflow/deploy.yml
-- 自动化UI测试
+- try to sync
+  - `base /rearr` in vue
+  - `app.wsgi_app = DispatcherMiddleware(NotFound(), {"/rearr": app.wsgi_app})` in flask
+  - `--prefix-url /rearr` in waitress
+  - `location /rearr/` in nginx
+- use json-schema to define UI in vueflow
+- auto UI test
   - vitest
 - add database
 - github action to deploy to qiangwulab.sjtu.edu.cn

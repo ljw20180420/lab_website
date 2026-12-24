@@ -26,82 +26,91 @@ services:
       - redis://redis:6379/0
       - beat
 
-  # rearr-celery-worker:
-  #   depends_on:
-  #     - rabbitmq
-  #     - redis
-  #   restart: always
-  #   image: ghcr.io/ljw20180420/rearr:latest
-  #   build:
-  #     context: .
-  #     dockerfile: rearr/rearr.df
-  #     network: host
-  #   volumes:
-  #     - "./rearr:/apps/rearr"
-  #   command:
-  #     - celery
-  #     - -A
-  #     - tasks:app
-  #     - -b
-  #     - amqp://rabbitmq:5672
-  #     - --result-backend
-  #     - redis://redis:6379/0
-  #     - worker
+  rearr-celery-worker:
+    depends_on:
+      - rabbitmq
+      - redis
+    restart: always
+    image: ghcr.io/ljw20180420/rearr:latest
+    build:
+      context: .
+      dockerfile: rearr/rearr.df
+      network: host
+    volumes:
+      - "./rearr:/apps/rearr"
+    command:
+      - celery
+      - -A
+      - rearr.tasks:app
+      - -b
+      - amqp://rabbitmq:5672
+      - --result-backend
+      - redis://redis:6379/0
+      - worker
 
-  # rearr-flask-webui:
-  #   depends_on:
-  #     - rabbitmq
-  #     - redis
-  #     - rearr-celery-worker
-  #   restart: always
-  #   image: ghcr.io/ljw20180420/waitress:latest
-  #   build:
-  #     context: .
-  #     dockerfile: waitress/waitress.df
-  #     network: host
-  #   volumes:
-  #     - "./rearr:/apps/rearr"
-  #   environment:
-  #     BROKER_URL: amqp://rabbitmq:5672
-  #     RESULT_BACKEND: redis://redis:6379/0
-  #   # https://docs.pylonsproject.org/projects/waitress/en/latest/runner.html
-  #   # https://docs.pylonsproject.org/projects/waitress/en/latest/reverse-proxy.html
-  #   command:
-  #     - waitress-serve
-  #     - --url-prefix=/rearr
-  #     - --trusted-proxy=*
-  #     - --trusted-proxy-headers=x-forwarded-for x-forwarded-host x-forwarded-proto x-forwarded-port
-  #     - --max-request-body-size=10737418240
-  #     - rearr.app:app
+  rearr-flask-webui:
+    depends_on:
+      - rabbitmq
+      - redis
+      - rearr-celery-worker
+    restart: always
+    image: ghcr.io/ljw20180420/waitress:latest
+    build:
+      context: .
+      dockerfile: waitress/waitress.df
+      network: host
+    volumes:
+      - "./rearr:/apps/rearr"
+    environment:
+      BROKER_URL: amqp://rabbitmq:5672
+      RESULT_BACKEND: redis://redis:6379/0
+    # https://docs.pylonsproject.org/projects/waitress/en/latest/runner.html
+    # https://docs.pylonsproject.org/projects/waitress/en/latest/reverse-proxy.html
+    command:
+      - waitress-serve
+      - --url-prefix=/rearr
+      - --trusted-proxy=*
+      - --trusted-proxy-headers=x-forwarded-for x-forwarded-host x-forwarded-proto x-forwarded-port
+      - --max-request-body-size=10737418240
+      - rearr.app:app
 
-  # rearr-celery-flower:
-  #   depends_on:
-  #     - rabbitmq
-  #     - redis
-  #     - rearr-celery-worker
-  #   restart: always
-  #   image: mher/flower:latest
-  #   volumes:
-  #     - "./docker_mounts/flask_app:/data/flask_app"
-  #   command: celery -A flask_app.tasks -b amqp://rabbitmq:5672 --result-backend redis://redis:6379/0 flower --url-prefix=/flower
+  rearr-celery-flower:
+    depends_on:
+      - rabbitmq
+      - redis
+      - rearr-celery-worker
+    restart: always
+    image: mher/flower:latest
+    volumes:
+      - "./rearr:/data/rearr"
+    command:
+      - celery
+      - -A
+      - rearr.tasks:app
+      - -b
+      - amqp://rabbitmq:5672
+      - --result-backend
+      - redis://redis:6379/0
+      - flower
+      - --url-prefix=/flower
 
-  # nginx:
-  #   depends_on:
-  #     # - flask
-  #     # - flower
-  #     - shiny
-  #   restart: always
-  #   image: nginx:latest
-  #   ports:
-  #     - "80:80"
-  #   volumes:
-  #     - "./nginx/nginx.conf:/etc/nginx/conf.d/default.conf"
-  #     - "./nginx/htpasswd:/etc/nginx/htpasswd"
-  #     - "./jekyll/_site:/usr/share/nginx/html"
+  nginx:
+    depends_on:
+      # - flask
+      # - flower
+      - shiny
+    restart: always
+    image: nginx:latest
+    ports:
+      - "80:80"
+    volumes:
+      - "./nginx/nginx.conf:/etc/nginx/conf.d/default.conf"
+      - "./nginx/htpasswd:/etc/nginx/htpasswd"
+      - "./jekyll/_site:/usr/share/nginx/html"
 
-  # shiny:
-  #   restart: always
-  #   image: ghcr.io/rocker-org/shiny-verse:latest
-  #   volumes:
-  #     - "./shiny-server/apps:/srv/shiny-server"
-  #     - "./shiny-server/log:/var/log/shiny-server"
+  shiny:
+    restart: always
+    image: ghcr.io/rocker-org/shiny-verse:latest
+    volumes:
+      - "./shiny-server/apps:/srv/shiny-server"
+      - "./shiny-server/log:/var/log/shiny-server"
