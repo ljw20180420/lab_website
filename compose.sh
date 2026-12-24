@@ -7,7 +7,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")" || exit 1
 # nginx/setup.sh
 # jekyll/setup.sh
 # shiny-server/setup.R
-rearr/setup.sh
+# rearr/setup.sh
 
 # Stop and remove previous up
 docker compose down

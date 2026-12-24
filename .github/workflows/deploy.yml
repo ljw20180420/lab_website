@@ -1,0 +1,80 @@
+name: Create and publish docker images
+
+on:
+  # Configures this workflow to run every time a new release is created.
+  release:
+    types: [created]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+
+# There is a single job in this workflow. It's configured to run on the latest available version of Ubuntu.
+jobs:
+  build-and-push-image:
+    runs-on: ubuntu-latest
+    # Sets the permissions granted to the `GITHUB_TOKEN` for the actions in this job.
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Extract waitress metadata (tags, labels) for Docker
+        id: waitress_meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/waitress
+            
+      - name: Build and push waitress Docker image
+        id: push_waitress
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: waitress/waitress.df
+          push: true
+          tags: ${{ steps.waitress_meta.outputs.tags }}
+          labels: ${{ steps.waitress_meta.outputs.labels }}
+
+      - name: Generate artifact attestation for waitress
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ github.repository_owner }}/waitress
+          subject-digest: ${{ steps.push_waitress.outputs.digest }}
+          push-to-registry: true
+
+      - name: Extract rearr metadata (tags, labels) for Docker
+        id: rearr_meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/rearr
+
+      - name: Build and push rearr Docker image
+        id: push_rearr
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: rearr/rearr.df
+          push: true
+          tags: ${{ steps.rearr_meta.outputs.tags }}
+          labels: ${{ steps.rearr_meta.outputs.labels }}
+
+      - name: Generate artifact attestation for rearr
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ github.repository_owner }}/rearr
+          subject-digest: ${{ steps.push_rearr.outputs.digest }}
+          push-to-registry: true

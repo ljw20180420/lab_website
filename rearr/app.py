@@ -6,8 +6,7 @@ import shutil
 import uuid
 
 from celery.result import AsyncResult
-
-from rearr import (
+from flask import (
     Flask,
     render_template,
     request,
